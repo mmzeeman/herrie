@@ -82,10 +82,15 @@ ecdh_curve(dhp521)  -> secp521r1.
 %% (`0x02'/`0x03') and off-curve points are rejected. Off-curve points are
 %% rejected by `crypto:compute_key/4', which raises on them.
 validate_pubkey(Type, Pub) ->
-    case byte_size(Pub) =:= dhpklen(Type) andalso Pub of
-        <<4:8, _/binary>> -> ok;
-        _                 -> error({invalid_public_key, Type})
-    end.
+    case byte_size(Pub) =:= dhpklen(Type) of
+        true ->
+            case Pub of
+                <<4:8, _/binary>> -> ok;
+                _                 -> error({invalid_public_key, Type})
+            end;
+        false ->
+            error({invalid_public_key, Type})
+    end
 
 dh_(DHType, OtherPub, MyPriv) ->
     crypto:compute_key(ecdh, OtherPub, MyPriv, DHType).
