@@ -86,11 +86,11 @@ validate_pubkey(Type, Pub) ->
         true ->
             case Pub of
                 <<4:8, _/binary>> -> ok;
-                _                 -> error({invalid_public_key, Type})
+                _ -> error({invalid_public_key, Type})
             end;
         false ->
             error({invalid_public_key, Type})
-    end
+    end.
 
 dh_(DHType, OtherPub, MyPriv) ->
     crypto:compute_key(ecdh, OtherPub, MyPriv, DHType).
