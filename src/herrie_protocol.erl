@@ -188,8 +188,21 @@ supported() ->
                      ]
      , hash       => [blake2s, blake2b, sha256, sha512]
      , cipher     => ['ChaChaPoly', 'AESGCM']
-     , dh         => [dh25519, dh448]
+     , dh         => supported_dh()
      }.
+
+%% The dh25519 and dh448 functions are always supported. The named-curve
+%% functions are herrie-specific extensions, each included only when its
+%% curve is available in the linked OpenSSL.
+supported_dh() ->
+    [dh25519, dh448]
+    ++ [dhbp384 || curve_available(brainpoolP384r1)]
+    ++ [dhbp512 || curve_available(brainpoolP512r1)]
+    ++ [dhp384  || curve_available(secp384r1)]
+    ++ [dhp521  || curve_available(secp521r1)].
+
+curve_available(Curve) ->
+    lists:member(Curve, crypto:supports(curves)).
 
 to_name(Pattern, Dh, Cipher, Hash) ->
     list_to_binary(lists:join("_", ["Noise", to_name_pattern(Pattern), to_name_dh(Dh),
@@ -210,9 +223,13 @@ from_name_pattern(String) ->
                                         end)).
 
 to_name_dh(dh25519) -> "25519";
-to_name_dh(dh448)   -> "448".
+to_name_dh(dh448)   -> "448";
+to_name_dh(dhbp384) -> "BP384";
+to_name_dh(dhbp512) -> "BP512";
+to_name_dh(dhp384)  -> "P384";
+to_name_dh(dhp521)  -> "P521".
 
-from_name_dh(Dh) -> list_to_existing_atom("dh" ++ Dh).
+from_name_dh(Dh) -> list_to_existing_atom("dh" ++ string:lowercase(Dh)).
 
 to_name_cipher(Cipher) -> atom_to_list(Cipher).
 

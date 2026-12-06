@@ -36,6 +36,50 @@ RX channel and a TX channel respectively.
 The provided `gen_tcp`-wrapper is implemented using the generic handshake, see
 `src/herrie.erl`.
 
+Diffie-Hellman functions
+------------------------
+
+The DH function is part of the protocol name, e.g.
+`Noise_XX_25519_ChaChaPoly_SHA512`. herrie supports the Noise-standard
+functions `25519` (X25519) and `448` (X448), where `25519` is the default.
+
+In addition, herrie defines four named-curve DH functions of its own:
+`BP384` and `BP512` (Brainpool, [RFC 5639](https://www.rfc-editor.org/rfc/rfc5639))
+and `P384` and `P521` (NIST P-curves, [NIST SP 800-186](https://csrc.nist.gov/publications/detail/sp/800-186/final)),
+e.g. `Noise_XX_BP512_ChaChaPoly_SHA512`. None of these four is a defined
+Noise DH function; they are herrie-specific extensions, so both peers must
+run herrie or a compatible implementation. Each is only available when its
+curve is present in `crypto:supports(curves)` of the linked OpenSSL.
+
+Public keys of all four are uncompressed points (`0x04 || X || Y`), and the
+DH output is the X coordinate of the shared point, both fixed width and
+big-endian. Unlike `25519` and `448`, the encoded public key is longer than
+the DH output, which is why `herrie_crypto:dhpklen/1` (public key length,
+used when parsing messages) and `herrie_crypto:dhlen/1` (DH output length,
+mixed into the key schedule) are separate functions. DHLEN is at least 32
+for every supported function.
+
+| Name | Curve | Public key (`dhpklen`) | DH output (`dhlen`) | Private key |
+| --- | --- | --- | --- | --- |
+| `25519` | X25519 | 32 B | 32 B | 32 B |
+| `448` | X448 | 56 B | 56 B | 56 B |
+| `BP384` | brainpoolP384r1 | 97 B | 48 B | 48 B |
+| `BP512` | brainpoolP512r1 | 129 B | 64 B | 64 B |
+| `P384` | secp384r1 | 97 B | 48 B | 48 B |
+| `P521` | secp521r1 | 133 B | 66 B | 66 B |
+
+Use a 512-bit hash (`SHA512` or `BLAKE2b`) with the four named curves, the
+same way the Noise specification pairs `448` with a 512-bit hash. The
+protocol name identifies the exact functions used with a key; never reuse a
+name for a different curve or encoding.
+
+Note that RFC 5639 is an Informational (Independent Submission) document and
+states that not every Brainpool parameter was generated in a verifiably
+pseudo-random way, and that P-384 and P-521 come from NIST, which some users
+specifically want to avoid. These curves add no quantum resistance. Timing
+side-channel behaviour has not been verified; herrie relies on the OpenSSL
+implementation of the curves.
+
 Security considerations
 -----------------------
 

@@ -201,10 +201,14 @@ do_handshake(HState, ComState, Timeout) ->
                     Err
             end;
         out ->
-            {ok, HState1, Msg} = herrie_hs_state:write_message(HState, <<>>),
-            case hs_send_msg(ComState, Msg) of
-                {ok, ComState1} ->
-                    do_handshake(HState1, ComState1, Timeout);
+            case herrie_hs_state:write_message(HState, <<>>) of
+                {ok, HState1, Msg} ->
+                    case hs_send_msg(ComState, Msg) of
+                        {ok, ComState1} ->
+                            do_handshake(HState1, ComState1, Timeout);
+                        Err = {error, _} ->
+                            Err
+                    end;
                 Err = {error, _} ->
                     Err
             end;
@@ -235,8 +239,12 @@ do_step_handshake(HState, Data) ->
                     Err
             end;
         {out, {send, Payload}} ->
-            {ok, HState1, Msg} = herrie_hs_state:write_message(HState, Payload),
-            {ok, send, Msg, HState1};
+            case herrie_hs_state:write_message(HState, Payload) of
+                {ok, HState1, Msg} ->
+                    {ok, send, Msg, HState1};
+                Err = {error, _} ->
+                    Err
+            end;
         {done, done} ->
             {ok, Res} = herrie_hs_state:finalize(HState),
             {ok, done, Res};

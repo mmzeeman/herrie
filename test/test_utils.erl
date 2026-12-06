@@ -16,6 +16,89 @@ curve25519_data() ->
        shared => hex_str_to_bin("0x4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742")
      }.
 
+%% The DH functions not defined by the Noise specification. Each entry is
+%% only returned if the underlying curve is available in the linked OpenSSL.
+named_curve_dhs() ->
+    Available = crypto:supports(curves),
+    [ DH || {DH, Curve} <- named_curve_dh_pairs(), lists:member(Curve, Available) ].
+
+named_curve_dh_pairs() ->
+    [ {dhbp384, brainpoolP384r1}
+    , {dhbp512, brainpoolP512r1}
+    , {dhp384,  secp384r1}
+    , {dhp521,  secp521r1}
+    ].
+
+curve_dh_name(dhbp384) -> "BP384";
+curve_dh_name(dhbp512) -> "BP512";
+curve_dh_name(dhp384)  -> "P384";
+curve_dh_name(dhp521)  -> "P521".
+
+%% Fixed (private key, public key, peer key, shared secret) vectors for the
+%% named-curve DH functions, produced with Python's `cryptography' package
+%% and cross-checked with `openssl pkeyutl -derive'. The shared secret is
+%% the X coordinate of the shared point, fixed width, big-endian.
+curve_dh_data(dhbp384) ->
+    #{ a_priv => hex_str_to_bin("0x0e6e497b48fdb814aad9627f246e6d957c5f17c282b5eec7da156674db03d9e"
+                                 "ca4750c92fc5d35230fdea106b88527f6"),
+       a_pub  => hex_str_to_bin("0x04759a1b8a4aa82ed8c31a1b65a702203c779be955f8a3c5047c938bbdeff4ac"
+                                 "e1bbdf918806bda3c5dc2b8bd4b88b98a122f1a68109d271f8d5b063c78963884"
+                                 "5ed6d8c89b8b8372cb69e1eb0decbc646e404993ccacca03c0629c1d34135e908"),
+       b_priv => hex_str_to_bin("0x0bd58daa785da16e0e35d7cb7853b4367f3a998a084e4a568e15a8d9b6bef3b7"
+                                 "8c740786ca8d97941fcda1c4ec2faf7e"),
+       b_pub  => hex_str_to_bin("0x0442845baf20f1b9d0d6e6c5b28eed34433bdcd6732f31916c7d3d8add2ec9b87"
+                                 "c11e9476d4dee505d2c989db060865a05784abbe8a711af6a83f08b37ffd1efcc8"
+                                 "08a523fa6aa8684e1e8b3f62a3ee6543df385fe02a754637ee89ba801f0c36c"),
+       shared => hex_str_to_bin("0x89a931ea05683866e5e6a5b5d4ce7f7e3a0a632266bd3d59f405160ca4725e03"
+                                 "b0ad11aa0c8bd3333b010dc4386073c7")
+     };
+curve_dh_data(dhbp512) ->
+    #{ a_priv => hex_str_to_bin("0x906ff82eb7af07586b6aff907d1cd97949b7c7d8cb8e6f04f67fcbcb27254952"
+                                 "c7095453b39713dcf292ea374205fdf68ecdd49490fed5f6ace70c3a32a1713f"),
+       a_pub  => hex_str_to_bin("0x04928537b6dfe2226728862c7ab872f3e6b12bfbe885fba349db1f9b447bed31"
+                                 "25a49c2c127b02bbf2d0b28572c0bdde883ade7b795fe8eb958c0bbd7ea86c5766"
+                                 "90f121956f2a8e501267d5ba18efb7fdd45f0b144ae238259093bce6bcab01cfc8"
+                                 "ef0415646d1d34490ebe082b54263be6583f1ceb707b24e76bebf4c030869d"),
+       b_priv => hex_str_to_bin("0x61e1669b9b341e256884696e7f6e919ffb9fd4077e875363954623793e4a76e9"
+                                 "112dca68b5ec9dd9353425f4bbf81597e61013c430bd6dfecc27f1f716b53b92"),
+       b_pub  => hex_str_to_bin("0x04241634ee409690c9728d4cab94f9edf7adcfbd4ce591e4af03bb6590f801aa"
+                                 "a90c3f1ac2692a6405a22451eece4d074718a1e9a243c089b67913cdeb6be31faf"
+                                 "0ce44bebcb7e01320176606a0db4b1bafe0aab89b814ee8fa6811e377c5b967fb7"
+                                 "21f74cc50fc6fc8c5d37cfc8f900aff5dd6d4a20431808f24336904d7ed9b5"),
+       shared => hex_str_to_bin("0x00d61475da1a4e568523c4f3905156f3f1c678195fc854eb974f129dba44f847"
+                                 "b0d0546b024a95c36f767290f5aa374b66f380e9fe21b41d8b9a4df035901604")
+     };
+curve_dh_data(dhp384) ->
+    #{ a_priv => hex_str_to_bin("0x0de2b4cae63a7a4b29b1a43f5e952d028080c1e501276fd99b3c2532d6186e1c"
+                                 "461318102423bab1d3f7ee0a07237282"),
+       a_pub  => hex_str_to_bin("0x04d7141941055e1921b2ce535d1ffe7931d48379ba2482c5c826e8936e393e65b"
+                                 "bbff8cc763c44d23f69b8bec06ce5c9b5d926e028d9efb6255e3c7f280494e5f94"
+                                 "62ffe4a46107c10fb86d64171dd36e71c37053fb4fc40e35346792462d872b7"),
+       b_priv => hex_str_to_bin("0xcd4b188cd42eb26b5c866db6e9346be12159155930e05a682bfbd2aa1ba9834d"
+                                 "0e8ff9d881ad2dddf2503044f585c4d1"),
+       b_pub  => hex_str_to_bin("0x0439a0b691d252732fe113eb767dd8d52b0b3955e7f408b3d194fffccabd38ad8"
+                                 "1f6ebca8e7b92595197b9aaa97ea0295a05de9523ea5e89c079f5b68009e2f759b"
+                                 "0b53b3140db6118ce243dbe24a378a81fd6dd4864b6359777f0b44419c37014"),
+       shared => hex_str_to_bin("0x4dc6b9651286bd800dbc8cf896fd587d42f0df474feb922f5158eb078b791dc0d"
+                                 "581e1695a4274439cfab1705eb5030a")
+     };
+curve_dh_data(dhp521) ->
+    #{ a_priv => hex_str_to_bin("0x0057ab0c4443f03e29d74febe96f9b768c1fc364744f253275343201f9a7e791"
+                                 "c0f37ad48dc5f256467f651a689062d703fbd711ee1b5d12f5a6641b744483be253f"),
+       a_pub  => hex_str_to_bin("0x0400a8d51774e62196218bd46655c092fb5eb1b77d1e7f44431fe0342dffaf384"
+                                 "206af341822297484169364f5be238db314ed5e1e7ca2604e7df4fb784cbc4041b"
+                                 "16900f24da26510d139e2531101adc456deaf3ceacd0e3ca3eebea3812113a6f4a"
+                                 "92759b8b96ecaeef9adcb7e92ee4693069a509c10b2d4889c0b37a2959a53f99ff7d9"),
+       b_priv => hex_str_to_bin("0x0063695f44dacae7373a6069ff46281306821f3efddde4b10464d414e3c77a134"
+                                 "25cf40178a610e15a8f6ec35f44e24e72ca2cf19a9ef88742be43f0e64ce92c7252"),
+       b_pub  => hex_str_to_bin("0x0401309746b5e1044c3805d24eeb8ef5b64391defa8e8233f3af4713edf6a5f81"
+                                 "59128b5101695c532fa13a423c7dacb6ff35e2e7ecfdc875a1a9d86eb3249e8b20"
+                                 "cf50079f01153c3c9ecc76ad7485b75cf747816e759df227153c70bb7074a88bea"
+                                 "52abccca904eaf975f7e36b2206476702a1552a0b52de84a85b9e4b2aaa95739ec547"),
+       shared => hex_str_to_bin("0x01a869bc066462fabef7a178b08efcbe0730b948528416a36c87733e30ad8b371"
+                                 "eb58bf125644dfdae2ca684ed6a44ebe2e463a5b61885d3fd22f3f22e1e04134937")
+     }.
+
 chacha_data() ->
     #{ key   => hex_str_to_bin("0x1c9240a5eb55d38af333888604f6b5f0473917c1402b80099dca5cbc207075c0")
      , nonce => 16#0807060504030201

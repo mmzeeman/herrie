@@ -98,6 +98,27 @@ setup_dh25519() ->
     %% Configurations = [ herrie_protocol:to_name(xk, dh25519, 'ChaChaPoly', blake2b) ],
     {Configurations, SrvKeyPair, CliKeyPair}.
 
+%% Full handshakes over every supported pattern with both ciphers and the
+%% 512-bit hashes, for each of the named-curve DH functions.
+noise_dh_named_curves_test_() ->
+    [ {atom_to_list(DH),
+       {setup,
+        fun() -> setup_dh(DH) end,
+        fun(_X) -> ok end,
+        fun({Tests, SKP, CKP}) ->
+            [ {T, fun() -> noise_test(T, SKP, CKP) end} || T <- Tests ]
+        end}}
+      || DH <- test_utils:named_curve_dhs() ].
+
+setup_dh(DH) ->
+    SrvKeyPair = herrie_keypair:new(DH),
+    CliKeyPair = herrie_keypair:new(DH),
+
+    #{ hs_pattern := Ps, cipher := Cs } = herrie_protocol:supported(),
+    Configurations = [ herrie_protocol:to_name(P, DH, C, H)
+                       || P <- Ps, C <- Cs, H <- [sha512, blake2b] ],
+    {Configurations, SrvKeyPair, CliKeyPair}.
+
 noise_test(Conf, SKP, CKP) ->
     #{econn := EConn, echo_srv := EchoSrv, res := Res} = noise_test_run(Conf, SKP, CKP),
     herrie:close(EConn),

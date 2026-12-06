@@ -118,3 +118,47 @@ dh_lengths_test_() ->
              end)
       || DH <- [dh25519, dh448] ].
 
+named_curve_dh_test_() ->
+    [ {atom_to_list(DH), fun() -> named_curve_dh(DH) end}
+      || DH <- test_utils:named_curve_dhs() ].
+
+named_curve_dh(DH) ->
+    KeyPair1 = herrie_keypair:new(DH),
+    KeyPair2 = herrie_keypair:new(DH),
+
+    SharedA = herrie_crypto:dh(DH, KeyPair1, KeyPair2),
+    SharedB = herrie_crypto:dh(DH, KeyPair2, KeyPair1),
+    ?assertMatch(SharedA, SharedB),
+
+    #{ a_pub := APub, a_priv := APriv,
+       b_pub := BPub, b_priv := BPriv, shared := Shared } = test_utils:curve_dh_data(DH),
+
+    KeyPair3 = herrie_keypair:new(DH, APriv, APub),
+    KeyPair4 = herrie_keypair:new(DH, BPriv, BPub),
+    ?assertMatch(Shared, herrie_crypto:dh(DH, KeyPair3, KeyPair4)),
+    ?assertMatch(Shared, herrie_crypto:dh(DH, KeyPair4, KeyPair3)),
+
+    ok.
+
+%% Over 1000 generated pairs, the public key length equals `dhpklen' and
+%% starts with 0x04, the private key length matches the naming table, and
+%% the shared secret length equals `dhlen'.
+named_curve_dh_lengths_test_() ->
+    [ {atom_to_list(DH), fun() -> named_curve_dh_lengths(DH) end}
+      || DH <- test_utils:named_curve_dhs() ].
+
+named_curve_dh_lengths(DH) ->
+    PkLen = herrie_crypto:dhpklen(DH),
+    ShLen = herrie_crypto:dhlen(DH),
+    lists:foreach(
+      fun(_) ->
+              KP1 = herrie_keypair:new(DH),
+              KP2 = herrie_keypair:new(DH),
+              Pub = herrie_keypair:pubkey(KP1),
+              ?assertEqual(PkLen, byte_size(Pub)),
+              ?assertMatch(<<4:8, _/binary>>, Pub),
+              ?assertEqual(ShLen, byte_size(herrie_keypair:seckey(KP1))),
+              ?assertEqual(ShLen, byte_size(herrie_crypto:dh(DH, KP1, KP2)))
+      end, lists:seq(1, 1000)),
+    ok.
+
