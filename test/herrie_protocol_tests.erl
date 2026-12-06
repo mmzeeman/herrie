@@ -16,7 +16,10 @@ name2_test() ->
 
 name_pattern_test() ->
     Pat = "XKfallback+psk0",
-    RoundPat = herrie_protocol:to_name_pattern(herrie_protocol:from_name_pattern(Pat)),
+    ExpectedProtocol = xk_fallback_psk0, % define here, so the atom exists.
+    Protocol = herrie_protocol:from_name_pattern(Pat),
+    ?assertEqual(ExpectedProtocol, Protocol),
+    RoundPat = herrie_protocol:to_name_pattern(Protocol),
     ?assertEqual(Pat, RoundPat).
 
 roundtrip(Name) ->
