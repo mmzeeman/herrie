@@ -17,10 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exactly `dhpklen` bytes, start with `0x04` (uncompressed), and lie on the
   curve. An invalid key makes the handshake return
   `{error, {bad_data, {invalid_public_key, Token}}}`.
-- Secret-key validation in `herrie_keypair:new/3` for the named-curve
-  functions: the exact private key length and `1 <= d < q` are required,
-  otherwise `{invalid_secret_key, Type}` is raised. OpenSSL does not reject
-  out-of-range scalars.
+- Secret-key validation in `herrie_keypair:new/3`: imported secrets must have
+  the exact private key length for every DH function. For the named-curve
+  functions the secret must also satisfy `1 <= d < q`, otherwise
+  `{invalid_secret_key, Type}` is raised. OpenSSL does not reject out-of-range
+  scalars.
 - Fixed ECDH test vectors for the four curves, cross-checked against the
   OpenSSL CLI.
 

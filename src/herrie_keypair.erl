@@ -87,17 +87,19 @@ pubkey_from_secret(Type, Secret) when Type == dh25519; Type == dh448;
     {Public, Secret} = crypto:generate_key(ecdh, herrie_crypto:ecdh_curve(Type), Secret),
     Public.
 
-%% Imported secrets of the named-curve DH functions must have the exact
-%% private key length of the curve and lie in [1, q - 1]. OpenSSL does not
-%% reject out-of-range scalars, so the check is done here.
+%% Imported secrets must have the exact private key length of the DH
+%% function. For the named-curve functions the secret must also lie in
+%% [1, q - 1]; OpenSSL does not reject out-of-range scalars, so the check
+%% is done here. X25519 and X448 accept any byte string of the right
+%% length as secret, the curve implementation clamps it.
 valid_secret(Type, Secret) when Type == dhbp384; Type == dhbp512;
                                 Type == dhp384; Type == dhp521 ->
     D = binary:decode_unsigned(Secret),
     byte_size(Secret) =:= herrie_crypto:dhlen(Type)
         andalso D > 0
         andalso D < order(Type);
-valid_secret(_Type, _Secret) ->
-    true.
+valid_secret(Type, Secret) when Type == dh25519; Type == dh448 ->
+    byte_size(Secret) =:= herrie_crypto:dhlen(Type).
 
 order(Type) ->
     {_, _, _, OrderBin, _Cofactor} = crypto:ec_curve(herrie_crypto:ecdh_curve(Type)),

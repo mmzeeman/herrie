@@ -36,6 +36,18 @@ secret_range(DH) ->
 
     ok.
 
+%% The exact private key length is required for every DH function.
+secret_length_test_() ->
+    [ ?_test(begin
+                 Len = herrie_crypto:dhlen(DH),
+                 Sec = <<0:Len/unit:8, 16#AA:8>>,
+                 ?assertError({invalid_secret_key, DH},
+                              herrie_keypair:new(DH, Sec, undefined)),
+                 {Pub, Valid} = crypto:generate_key(ecdh, herrie_crypto:ecdh_curve(DH)),
+                 ?assertEqual(Pub, herrie_keypair:pubkey(herrie_keypair:new(DH, Valid, undefined)))
+             end)
+        || DH <- [dh25519, dh448 | test_utils:named_curve_dhs()] ].
+
 curve_order(DH) ->
     {_, _, _, OrderBin, _Cofactor} = crypto:ec_curve(herrie_crypto:ecdh_curve(DH)),
     binary:decode_unsigned(OrderBin).
