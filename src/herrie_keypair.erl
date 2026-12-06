@@ -46,7 +46,10 @@ new(Type, Secret, undefined) ->
         false -> error({invalid_secret_key, Type})
     end;
 new(Type, Secret, Public) ->
-    #kp{ type = Type, sec = herrie_crypto:wrap(Secret), pub = Public }.
+    case valid_secret(Type, Secret) of
+        true  -> #kp{ type = Type, sec = herrie_crypto:wrap(Secret), pub = Public };
+        false -> error({invalid_secret_key, Type})
+    end.
 
 %% @doc Define a "public only" keypair - holding just a public key and
 %% `undefined' for secret key.
