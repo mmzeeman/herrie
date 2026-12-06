@@ -15,6 +15,7 @@
         , decrypt/5
         , dh/3
         , dhlen/1
+        , dhpklen/1
         , encrypt/5
         , encrypt_iolist/5
         , hash/2
@@ -138,7 +139,16 @@ hashlen(sha512)  -> 64;
 hashlen(blake2s) -> 32;
 hashlen(blake2b) -> 64.
 
+%% @doc Length in bytes of the output of the DH function `DH', the value
+%% that is mixed into the key schedule (DHLEN in the Noise specification).
 -spec dhlen(DH :: herrie_hs_state:noise_dh()) -> non_neg_integer().
 dhlen(dh25519) -> 32;
 dhlen(dh448)   -> 56.
+
+%% @doc Length in bytes of an encoded public key of the DH function `DH',
+%% as it is sent on the wire. For the dh25519 and dh448 functions this
+%% equals `dhlen/1'; for other curves the two may differ.
+-spec dhpklen(DH :: herrie_hs_state:noise_dh()) -> non_neg_integer().
+dhpklen(dh25519) -> 32;
+dhpklen(dh448)   -> 56.
 

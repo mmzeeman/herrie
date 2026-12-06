@@ -109,3 +109,12 @@ blake2b_hkdf_test() ->
            end,
     lists:foreach(Test, test_utils:blake2b_hkdf_data()).
 
+dh_lengths_test_() ->
+    [ ?_test(begin
+                 KP1 = herrie_keypair:new(DH),
+                 KP2 = herrie_keypair:new(DH),
+                 ?assertEqual(herrie_crypto:dhpklen(DH), byte_size(herrie_keypair:pubkey(KP1))),
+                 ?assertEqual(herrie_crypto:dhlen(DH), byte_size(herrie_crypto:dh(DH, KP1, KP2)))
+             end)
+      || DH <- [dh25519, dh448] ].
+

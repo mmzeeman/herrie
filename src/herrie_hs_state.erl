@@ -136,7 +136,7 @@ write_token(HS, Token) ->
     {mix_key(HS, dh(HS, K1, K2)), <<>>}.
 
 read_token(HS = #noise_hs{ re = undefined, dh = DH }, e, Data0) ->
-    DHLen = herrie_crypto:dhlen(DH),
+    DHLen = herrie_crypto:dhpklen(DH),
     case Data0 of
         <<REPub:DHLen/binary, Data1/binary>> ->
             RE = herrie_keypair:new(DH, REPub),
@@ -146,8 +146,8 @@ read_token(HS = #noise_hs{ re = undefined, dh = DH }, e, Data0) ->
     end;
 read_token(HS = #noise_hs{ rs = undefined, dh = DH }, s, Data0) ->
     DHLen = case has_key(HS) of
-        true  -> herrie_crypto:dhlen(DH) + 16;
-        false -> herrie_crypto:dhlen(DH)
+        true  -> herrie_crypto:dhpklen(DH) + 16;
+        false -> herrie_crypto:dhpklen(DH)
     end,
     case Data0 of
         <<Temp:DHLen/binary, Data1/binary>> ->

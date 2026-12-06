@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.0.1]
+### Added
+- herrie_crypto:dhpklen/1 to prepare for curves which have a different key length compared
+  to the output length.
 ### Changed
 - Prevent atom exhaustion by using list_to_existing_atom to derive the protocol from a
   name.
