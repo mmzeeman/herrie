@@ -162,8 +162,13 @@ noise_test_filter(Tests0) ->
     Tests1.
 
 supported(Name) ->
-    try herrie_protocol:from_name(Name), true
-    catch _:_ -> false end.
+    try 
+        herrie_protocol:from_name(Name),
+        true
+    catch
+        error:{unsupported_protocol, _} ->
+            false
+    end.
 
 analyse_unsupported(Us) ->
     UParts = lists:map(fun dismount_protocol/1, Us),
@@ -171,10 +176,15 @@ analyse_unsupported(Us) ->
     ?debugFmt("\nUnsupported patterns: ~120p", [UPats]).
 
 dismount_protocol(P) ->
-    case string:lexemes(binary_to_list(P), "_") of
-        ["Noise", PatStr, DhStr, CiphStr, HashStr] ->
-            {herrie_protocol:from_name_pattern(PatStr),
-             herrie_protocol:from_name_dh(DhStr),
-             herrie_protocol:from_name_cipher(CiphStr),
-             herrie_protocol:from_name_hash(HashStr)}
-    end.
+        case string:lexemes(binary_to_list(P), "_") of
+            ["Noise", PatStr, DhStr, CiphStr, HashStr] ->
+                try
+                    {herrie_protocol:from_name_pattern(PatStr),
+                     herrie_protocol:from_name_dh(DhStr),
+                     herrie_protocol:from_name_cipher(CiphStr),
+                     herrie_protocol:from_name_hash(HashStr)}
+                catch
+                    error:badarg ->
+                        {PatStr, undefined, undefined, undefined}
+                end
+        end.

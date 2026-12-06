@@ -69,20 +69,24 @@ to_name(Protocol = #noise_protocol{ hs_pattern = Pattern, dh = Dh
 -spec from_name(Name :: string() | binary()) -> protocol().
 from_name(Bin) when is_binary(Bin) -> from_name(binary_to_list(Bin));
 from_name(String) ->
-    case string:lexemes(String, "_") of
-        ["Noise", PatStr, DhStr, CipStr, HashStr] ->
-            Pattern = from_name_pattern(PatStr),
-            Dh      = from_name_dh(DhStr),
-            Cipher  = from_name_cipher(CipStr),
-            Hash    = from_name_hash(HashStr),
-            case supported_pattern(Pattern) andalso supported_dh(Dh) andalso
-                supported_cipher(Cipher) andalso supported_hash(Hash) of
-                true  -> #noise_protocol{ hs_pattern = Pattern, dh = Dh
-                                        , cipher = Cipher, hash = Hash };
-                false -> error({unsupported_protocol, String})
-            end;
-        _ ->
-            error({unsupported_protocol, String})
+    try
+        case string:lexemes(String, "_") of
+            ["Noise", PatStr, DhStr, CipStr, HashStr] ->
+                Pattern = from_name_pattern(PatStr),
+                Dh      = from_name_dh(DhStr),
+                Cipher  = from_name_cipher(CipStr),
+                Hash    = from_name_hash(HashStr),
+                case supported_pattern(Pattern) andalso supported_dh(Dh) andalso
+                     supported_cipher(Cipher) andalso supported_hash(Hash) of
+                    true  -> #noise_protocol{ hs_pattern = Pattern, dh = Dh
+                                              , cipher = Cipher, hash = Hash };
+                    false -> error({unsupported_protocol, String})
+                end;
+            _ ->
+                error({unsupported_protocol, String})
+        end
+    catch
+        error:badarg -> error({unsupported_protocol, String})
     end.
 
 -spec msgs(Role :: herrie_hs_state:noise_role(), Protocol :: protocol()) -> [noise_msg()].
@@ -199,24 +203,24 @@ from_name_pattern(String) ->
     [Init | Mod2] = string:lexemes(String, "+"),
     {Simple, Mod1} = lists:splitwith(fun(C) -> (C >= $A andalso C =< $Z) orelse
                                                (C >= $0 andalso C =< $9) end, Init),
-    list_to_atom(lists:flatten(string:lowercase(Simple) ++
-        case Mod1 of
-            "" -> "";
-            _  -> "_" ++ lists:join("_", [Mod1 | Mod2])
-        end)).
+    list_to_existing_atom(lists:flatten(string:lowercase(Simple) ++
+                                        case Mod1 of
+                                            "" -> "";
+                                            _  -> "_" ++ lists:join("_", [Mod1 | Mod2])
+                                        end)).
 
 to_name_dh(dh25519) -> "25519";
 to_name_dh(dh448)   -> "448".
 
-from_name_dh(Dh) -> list_to_atom("dh" ++ Dh).
+from_name_dh(Dh) -> list_to_existing_atom("dh" ++ Dh).
 
 to_name_cipher(Cipher) -> atom_to_list(Cipher).
 
-from_name_cipher(Cipher) -> list_to_atom(Cipher).
+from_name_cipher(Cipher) -> list_to_existing_atom(Cipher).
 
 to_name_hash(sha256)  -> "SHA256";
 to_name_hash(sha512)  -> "SHA512";
 to_name_hash(blake2s) -> "BLAKE2s";
 to_name_hash(blake2b) -> "BLAKE2b".
 
-from_name_hash(Hash) -> list_to_atom(string:lowercase(Hash)).
+from_name_hash(Hash) -> list_to_existing_atom(string:lowercase(Hash)).
