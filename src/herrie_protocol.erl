@@ -212,14 +212,15 @@ to_name_pattern(Atom) ->
     lists:flatten(string:uppercase(Simple) ++ lists:join("+", Rest)).
 
 from_name_pattern(String) ->
-    [Init | Mod2] = string:lexemes(String, "+"),
-    {Simple, Mod1} = lists:splitwith(fun(C) -> (C >= $A andalso C =< $Z) orelse
-                                               (C >= $0 andalso C =< $9) end, Init),
-    list_to_existing_atom(lists:flatten(string:lowercase(Simple) ++
-                                        case Mod1 of
-                                            "" -> "";
-                                            _  -> "_" ++ lists:join("_", [Mod1 | Mod2])
-                                        end)).
+    [Init | Mods] = string:lexemes(String, "+"),
+    {Simple, Rest} = lists:splitwith(fun is_alnum_upper/1, Init),
+    Name = string:lowercase(Simple) ++ case Rest of
+                                           "" -> "";
+                                           _  -> "_" ++ string:join([Rest | Mods], "_")
+                                       end,
+    list_to_existing_atom(Name).
+
+is_alnum_upper(C) -> (C >= $A andalso C =< $Z) orelse (C >= $0 andalso C =< $9).
 
 to_name_dh(dh25519) -> "25519";
 to_name_dh(dh448)   -> "448";
