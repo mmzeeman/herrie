@@ -195,14 +195,13 @@ supported() ->
 %% functions are herrie-specific extensions, each included only when its
 %% curve is available in the linked OpenSSL.
 supported_dh() ->
-    [dh25519, dh448]
-    ++ [dhbp384 || curve_available(brainpoolP384r1)]
-    ++ [dhbp512 || curve_available(brainpoolP512r1)]
-    ++ [dhp384  || curve_available(secp384r1)]
-    ++ [dhp521  || curve_available(secp521r1)].
-
-curve_available(Curve) ->
-    lists:member(Curve, crypto:supports(curves)).
+    Base = [dh25519, dh448],
+    Optional = [{dhbp384, brainpoolP384r1},
+                {dhbp512, brainpoolP512r1},
+                {dhp384,  secp384r1},
+                {dhp521,  secp521r1}],
+    SupportedCurves = crypto:supports(curves),
+    Base ++ [DH || {DH, Curve} <- Optional, lists:member(Curve, Supported)].
 
 to_name(Pattern, Dh, Cipher, Hash) ->
     list_to_binary(lists:join("_", ["Noise", to_name_pattern(Pattern), to_name_dh(Dh),
