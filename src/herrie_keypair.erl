@@ -17,7 +17,7 @@
         , seckey/1
         ]).
 
--type key_type() :: dh25519 | dh448.
+-type key_type() :: dh25519 | dh448 | dhbp384 | dhbp512 | dhp384 | dhp521.
 
 -record(kp, { type :: key_type()
             , sec  :: undefined | herrie_crypto:key_fun()
@@ -41,9 +41,15 @@ new(Type) ->
           Secret :: binary() | undefined,
           Public :: binary() | undefined) -> keypair().
 new(Type, Secret, undefined) ->
-    new(Type, Secret, pubkey_from_secret(Type, Secret));
+    case valid_secret(Type, Secret) of
+        true  -> new(Type, Secret, pubkey_from_secret(Type, Secret));
+        false -> error({invalid_secret_key, Type})
+    end;
 new(Type, Secret, Public) ->
-    #kp{ type = Type, sec = herrie_crypto:wrap(Secret), pub = Public }.
+    case valid_secret(Type, Secret) of
+        true  -> #kp{ type = Type, sec = herrie_crypto:wrap(Secret), pub = Public };
+        false -> error({invalid_secret_key, Type})
+    end.
 
 %% @doc Define a "public only" keypair - holding just a public key and
 %% `undefined' for secret key.
@@ -70,15 +76,34 @@ seckey(#kp{ sec = S }) ->
     S().
 
 %% -- Local functions --------------------------------------------------------
-new_key_pair(Type) when Type == dh25519; Type == dh448 ->
-    {Pub, Sec} = crypto:generate_key(ecdh, ecdh_type(Type)),
+new_key_pair(Type) when Type == dh25519; Type == dh448;
+                        Type == dhbp384; Type == dhbp512;
+                        Type == dhp384; Type == dhp521 ->
+    {Pub, Sec} = crypto:generate_key(ecdh, herrie_crypto:ecdh_curve(Type)),
     {Pub, fun() -> Sec end};
 new_key_pair(Type) ->
     error({unsupported_key_type, Type}).
 
-pubkey_from_secret(Type, Secret) when Type == dh25519; Type == dh448 ->
-    {Public, Secret} = crypto:generate_key(ecdh, ecdh_type(Type), Secret),
+pubkey_from_secret(Type, Secret) when Type == dh25519; Type == dh448;
+                                      Type == dhbp384; Type == dhbp512;
+                                      Type == dhp384; Type == dhp521 ->
+    {Public, Secret} = crypto:generate_key(ecdh, herrie_crypto:ecdh_curve(Type), Secret),
     Public.
 
-ecdh_type(dh25519) -> x25519;
-ecdh_type(dh448)   -> x448.
+%% Imported secrets must have the exact private key length of the DH
+%% function. For the named-curve functions the secret must also lie in
+%% [1, q - 1]; OpenSSL does not reject out-of-range scalars, so the check
+%% is done here. X25519 and X448 accept any byte string of the right
+%% length as secret, the curve implementation clamps it.
+valid_secret(Type, Secret) when Type == dhbp384; Type == dhbp512;
+                                Type == dhp384; Type == dhp521 ->
+    D = binary:decode_unsigned(Secret),
+    byte_size(Secret) =:= herrie_crypto:dhlen(Type)
+        andalso D > 0
+        andalso D < order(Type);
+valid_secret(Type, Secret) when Type == dh25519; Type == dh448 ->
+    byte_size(Secret) =:= herrie_crypto:dhlen(Type).
+
+order(Type) ->
+    {_, _, _, OrderBin, _Cofactor} = crypto:ec_curve(herrie_crypto:ecdh_curve(Type)),
+    binary:decode_unsigned(OrderBin).

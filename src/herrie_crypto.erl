@@ -16,6 +16,7 @@
         , dh/3
         , dhlen/1
         , dhpklen/1
+        , ecdh_curve/1
         , encrypt/5
         , encrypt_iolist/5
         , hash/2
@@ -57,12 +58,39 @@ wrap(undefined) -> undefined.
 -spec dh(Algo :: herrie_hs_state:noise_dh(),
          Key1:: herrie_keypair:keypair(), Key2 :: herrie_keypair:keypair()) -> binary().
 dh(Type, Key1, Key2) when Type =:= dh25519; Type =:= dh448 ->
-    dh_(ecdh_type(Type), herrie_keypair:pubkey(Key2), herrie_keypair:seckey(Key1));
+    dh_(ecdh_curve(Type), herrie_keypair:pubkey(Key2), herrie_keypair:seckey(Key1));
+dh(Type, Key1, Key2) when Type =:= dhbp384; Type =:= dhbp512;
+                          Type =:= dhp384;   Type =:= dhp521 ->
+    Pub = herrie_keypair:pubkey(Key2),
+    validate_pubkey(Type, Pub),
+    dh_(ecdh_curve(Type), Pub, herrie_keypair:seckey(Key1));
 dh(Type, _Key1, _Key2) ->
     error({unsupported_diffie_hellman, Type}).
 
-ecdh_type(dh25519) -> x25519;
-ecdh_type(dh448)   -> x448.
+%% @doc Map a Noise DH function name onto the curve/algorithm name used by
+%% OTP's `crypto' module.
+-spec ecdh_curve(DH :: herrie_hs_state:noise_dh()) -> crypto:ec_named_curve().
+ecdh_curve(dh25519) -> x25519;
+ecdh_curve(dh448)   -> x448;
+ecdh_curve(dhbp384) -> brainpoolP384r1;
+ecdh_curve(dhbp512) -> brainpoolP512r1;
+ecdh_curve(dhp384)  -> secp384r1;
+ecdh_curve(dhp521)  -> secp521r1.
+
+%% Remote public keys of the named-curve DH functions are uncompressed
+%% points, `0x04 || X || Y'. Points of another length, compressed points
+%% (`0x02'/`0x03') and off-curve points are rejected. Off-curve points are
+%% rejected by `crypto:compute_key/4', which raises on them.
+validate_pubkey(Type, Pub) ->
+    case byte_size(Pub) =:= dhpklen(Type) of
+        true ->
+            case Pub of
+                <<4:8, _/binary>> -> ok;
+                _ -> error({invalid_public_key, Type})
+            end;
+        false ->
+            error({invalid_public_key, Type})
+    end.
 
 dh_(DHType, OtherPub, MyPriv) ->
     crypto:compute_key(ecdh, OtherPub, MyPriv, DHType).
@@ -143,12 +171,20 @@ hashlen(blake2b) -> 64.
 %% that is mixed into the key schedule (DHLEN in the Noise specification).
 -spec dhlen(DH :: herrie_hs_state:noise_dh()) -> non_neg_integer().
 dhlen(dh25519) -> 32;
-dhlen(dh448)   -> 56.
+dhlen(dh448)   -> 56;
+dhlen(dhbp384) -> 48;
+dhlen(dhbp512) -> 64;
+dhlen(dhp384)  -> 48;
+dhlen(dhp521)  -> 66.
 
 %% @doc Length in bytes of an encoded public key of the DH function `DH',
 %% as it is sent on the wire. For the dh25519 and dh448 functions this
 %% equals `dhlen/1'; for other curves the two may differ.
 -spec dhpklen(DH :: herrie_hs_state:noise_dh()) -> non_neg_integer().
 dhpklen(dh25519) -> 32;
-dhpklen(dh448)   -> 56.
+dhpklen(dh448)   -> 56;
+dhpklen(dhbp384) -> 97;
+dhpklen(dhbp512) -> 129;
+dhpklen(dhp384)  -> 97;
+dhpklen(dhp521)  -> 133.
 

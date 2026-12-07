@@ -188,8 +188,20 @@ supported() ->
                      ]
      , hash       => [blake2s, blake2b, sha256, sha512]
      , cipher     => ['ChaChaPoly', 'AESGCM']
-     , dh         => [dh25519, dh448]
+     , dh         => supported_dh()
      }.
+
+%% The dh25519 and dh448 functions are always supported. The named-curve
+%% functions are herrie-specific extensions, each included only when its
+%% curve is available in the linked OpenSSL.
+supported_dh() ->
+    Base = [dh25519, dh448],
+    Optional = [{dhbp384, brainpoolP384r1},
+                {dhbp512, brainpoolP512r1},
+                {dhp384,  secp384r1},
+                {dhp521,  secp521r1}],
+    SupportedCurves = crypto:supports(curves),
+    Base ++ [DH || {DH, Curve} <- Optional, lists:member(Curve, SupportedCurves)].
 
 to_name(Pattern, Dh, Cipher, Hash) ->
     list_to_binary(lists:join("_", ["Noise", to_name_pattern(Pattern), to_name_dh(Dh),
@@ -200,19 +212,24 @@ to_name_pattern(Atom) ->
     lists:flatten(string:uppercase(Simple) ++ lists:join("+", Rest)).
 
 from_name_pattern(String) ->
-    [Init | Mod2] = string:lexemes(String, "+"),
-    {Simple, Mod1} = lists:splitwith(fun(C) -> (C >= $A andalso C =< $Z) orelse
-                                               (C >= $0 andalso C =< $9) end, Init),
-    list_to_existing_atom(lists:flatten(string:lowercase(Simple) ++
-                                        case Mod1 of
-                                            "" -> "";
-                                            _  -> "_" ++ lists:join("_", [Mod1 | Mod2])
-                                        end)).
+    [Init | Mods] = string:lexemes(String, "+"),
+    {Simple, Rest} = lists:splitwith(fun is_alnum_upper/1, Init),
+    Name = string:lowercase(Simple) ++ case Rest of
+                                           "" -> "";
+                                           _  -> "_" ++ string:join([Rest | Mods], "_")
+                                       end,
+    list_to_existing_atom(Name).
+
+is_alnum_upper(C) -> (C >= $A andalso C =< $Z) orelse (C >= $0 andalso C =< $9).
 
 to_name_dh(dh25519) -> "25519";
-to_name_dh(dh448)   -> "448".
+to_name_dh(dh448)   -> "448";
+to_name_dh(dhbp384) -> "BP384";
+to_name_dh(dhbp512) -> "BP512";
+to_name_dh(dhp384)  -> "P384";
+to_name_dh(dhp521)  -> "P521".
 
-from_name_dh(Dh) -> list_to_existing_atom("dh" ++ Dh).
+from_name_dh(Dh) -> list_to_existing_atom("dh" ++ string:lowercase(Dh)).
 
 to_name_cipher(Cipher) -> atom_to_list(Cipher).
 

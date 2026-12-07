@@ -4,6 +4,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- Four named-curve DH functions as herrie-specific extensions, selected through
+  the protocol name: `BP384` and `BP512` (Brainpool, RFC 5639) and `P384` and
+  `P521` (NIST P-curves). None of them is a defined Noise DH function. Each is
+  only available when its curve is present in `crypto:supports(curves)`, and
+  the default remains `25519`.
+- `herrie_crypto:ecdh_curve/1`, mapping a Noise DH function onto the curve
+  name used by OTP's `crypto` module.
+- Public-key validation for the named-curve functions: remote keys must have
+  exactly `dhpklen` bytes, start with `0x04` (uncompressed), and lie on the
+  curve. An invalid key makes the handshake return
+  `{error, {bad_data, {invalid_public_key, Token}}}`.
+- Secret-key validation in `herrie_keypair:new/3`: imported secrets must have
+  the exact private key length for every DH function. For the named-curve
+  functions the secret must also satisfy `1 <= d < q`, otherwise
+  `{invalid_secret_key, Type}` is raised. OpenSSL does not reject out-of-range
+  scalars.
+- Fixed ECDH test vectors for the four curves, cross-checked against the
+  OpenSSL CLI.
+
 ## [1.0.1]
 ### Added
 - herrie_crypto:dhpklen/1 to prepare for curves which have a different key length compared

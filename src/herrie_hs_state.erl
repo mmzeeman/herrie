@@ -19,7 +19,7 @@
 -include("herrie.hrl").
 
 -type noise_role()  :: initiator | responder.
--type noise_dh()    :: dh25519 | dh448.
+-type noise_dh()    :: dh25519 | dh448 | dhbp384 | dhbp512 | dhp384 | dhp521.
 -type noise_token() :: s | e | ee | ss | es | se.
 -type noise_split_state() :: #{ rx := herrie_cipher_state:state(),
                                 tx := herrie_cipher_state:state(),
@@ -87,12 +87,17 @@ finalize(_) ->
 next_message(#noise_hs{ msgs = [{Dir, _} | _] }) -> Dir;
 next_message(#noise_hs{ }) -> done.
 
--spec write_message(HS :: state(), PayLoad :: binary()) -> {ok, state(), binary()}.
+-spec write_message(HS :: state(), PayLoad :: binary()) ->
+        {ok, state(), binary()} | {error, term()}.
 write_message(HS = #noise_hs{ msgs = [{out, Msg} | Msgs] }, PayLoad) ->
-    {HS1, MsgBuf1} = write_message(HS#noise_hs{ msgs = Msgs }, Msg, <<>>),
-    {ok, HS2, MsgBuf2} = encrypt_and_hash(HS1, PayLoad),
-    MsgBuf = <<MsgBuf1/binary, MsgBuf2/binary>>,
-    {ok, HS2, MsgBuf}.
+    case write_message(HS#noise_hs{ msgs = Msgs }, Msg, <<>>) of
+        {ok, HS1, MsgBuf1} ->
+            {ok, HS2, MsgBuf2} = encrypt_and_hash(HS1, PayLoad),
+            MsgBuf = <<MsgBuf1/binary, MsgBuf2/binary>>,
+            {ok, HS2, MsgBuf};
+        Err = {error, _} ->
+            Err
+    end.
 
 -spec read_message(HS :: state(), Message :: binary()) ->
         {ok, state(), binary()} | {error, term()}.
@@ -107,10 +112,14 @@ remote_keys(#noise_hs{ rs = RS }) ->
     RS.
 
 write_message(HS, [], MsgBuf) ->
-    {HS, MsgBuf};
+    {ok, HS, MsgBuf};
 write_message(HS, [Token | Tokens], MsgBuf0) ->
-    {HS1, MsgBuf1} = write_token(HS, Token),
-    write_message(HS1, Tokens, <<MsgBuf0/binary, MsgBuf1/binary>>).
+    case write_token(HS, Token) of
+        {ok, HS1, MsgBuf1} ->
+            write_message(HS1, Tokens, <<MsgBuf0/binary, MsgBuf1/binary>>);
+        Err = {error, _} ->
+            Err
+    end.
 
 read_message(HS, [], Data) ->
     {ok, HS, Data};
@@ -123,17 +132,22 @@ read_message(HS, [Token | Tokens], Data0) ->
 write_token(HS = #noise_hs{ e = undefined }, e) ->
     E = new_key_pair(HS),
     PubE = herrie_keypair:pubkey(E),
-    {mix_hash(HS#noise_hs{ e = E }, PubE), PubE};
+    {ok, mix_hash(HS#noise_hs{ e = E }, PubE), PubE};
 %% Should only apply during test - TODO: secure this
 write_token(HS = #noise_hs{ e = E }, e) ->
     PubE = herrie_keypair:pubkey(E),
-    {mix_hash(HS, PubE), PubE};
+    {ok, mix_hash(HS, PubE), PubE};
 write_token(HS = #noise_hs{ s = S }, s) ->
     {ok, HS1, Msg} = encrypt_and_hash(HS, herrie_keypair:pubkey(S)),
-    {HS1, Msg};
+    {ok, HS1, Msg};
 write_token(HS, Token) ->
     {K1, K2} = dh_token(HS, Token),
-    {mix_key(HS, dh(HS, K1, K2)), <<>>}.
+    case dh(HS, K1, K2) of
+        {ok, Shared} ->
+            {ok, mix_key(HS, Shared), <<>>};
+        {error, _} ->
+            {error, {bad_data, {invalid_public_key, Token}}}
+    end.
 
 read_token(HS = #noise_hs{ re = undefined, dh = DH }, e, Data0) ->
     DHLen = herrie_crypto:dhpklen(DH),
@@ -163,7 +177,12 @@ read_token(HS = #noise_hs{ rs = undefined, dh = DH }, s, Data0) ->
     end;
 read_token(HS, Token, Data) ->
     {K1, K2} = dh_token(HS, Token),
-    {ok, mix_key(HS, dh(HS, K1, K2)), Data}.
+    case dh(HS, K1, K2) of
+        {ok, Shared} ->
+            {ok, mix_key(HS, Shared), Data};
+        {error, _} ->
+            {error, {bad_data, {invalid_public_key, Token}}}
+    end.
 
 dh_token(#noise_hs{ e = E, re = RE }                  , ee) -> {E, RE};
 dh_token(#noise_hs{ e = E, rs = RS, role = initiator }, es) -> {E, RS};
@@ -177,7 +196,11 @@ new_key_pair(#noise_hs{ dh = DH }) ->
     herrie_keypair:new(DH).
 
 dh(#noise_hs{ dh = DH }, Key1, Key2) ->
-    herrie_crypto:dh(DH, Key1, Key2).
+    try
+        {ok, herrie_crypto:dh(DH, Key1, Key2)}
+    catch
+        error:_ -> {error, invalid_public_key}
+    end.
 
 has_key(#noise_hs{ ss = SS }) ->
     CS = herrie_sym_state:cipher_state(SS),
