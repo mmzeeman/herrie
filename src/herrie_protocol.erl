@@ -201,7 +201,7 @@ supported_dh() ->
                 {dhp384,  secp384r1},
                 {dhp521,  secp521r1}],
     SupportedCurves = crypto:supports(curves),
-    Base ++ [DH || {DH, Curve} <- Optional, lists:member(Curve, Supported)].
+    Base ++ [DH || {DH, Curve} <- Optional, lists:member(Curve, SupportedCurves)].
 
 to_name(Pattern, Dh, Cipher, Hash) ->
     list_to_binary(lists:join("_", ["Noise", to_name_pattern(Pattern), to_name_dh(Dh),
