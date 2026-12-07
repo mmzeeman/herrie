@@ -32,7 +32,7 @@
 
 -record(noise_protocol,
         { hs_pattern = nn           :: noise_pattern()
-        , dh         = dh25519      :: herrie_hs_state:noise_dh()
+        , dh         = dh448        :: herrie_hs_state:noise_dh()
         , cipher     = 'ChaChaPoly' :: herrie_cipher_state:noise_cipher()
         , hash       = blake2b      :: herrie_sym_state:noise_hash()
         }).

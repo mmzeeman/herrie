@@ -57,7 +57,7 @@ bad_data_named_curve(DH) ->
 dh_index(DH, [DH | _], I) -> I;
 dh_index(DH, [_ | Rest], I) -> dh_index(DH, Rest, I + 1).
 
-frame(DH, Key) ->
+frame(_DH, Key) ->
     Len = byte_size(Key) + 16,
     <<Len:16, Key/binary, 0:16/unit:8>>.
 

@@ -5,12 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [1.1.0]
+### Changed
+  Made '448' the default curve.
 ### Added
 - Four named-curve DH functions as herrie-specific extensions, selected through
   the protocol name: `BP384` and `BP512` (Brainpool, RFC 5639) and `P384` and
   `P521` (NIST P-curves). None of them is a defined Noise DH function. Each is
-  only available when its curve is present in `crypto:supports(curves)`, and
-  the default remains `25519`.
+  only available when its curve is present in `crypto:supports(curves)`.
 - `herrie_crypto:ecdh_curve/1`, mapping a Noise DH function onto the curve
   name used by OTP's `crypto` module.
 - Public-key validation for the named-curve functions: remote keys must have
