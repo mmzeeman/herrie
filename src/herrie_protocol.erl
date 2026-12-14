@@ -20,7 +20,7 @@
         , pattern/1
         , pre_msgs/2
         , supported/0
-        , to_name/1]).
+        , to_name/1, to_name/4]).
 
 -ifdef(TEST).
 -compile([export_all, nowarn_export_all]).
@@ -298,6 +298,12 @@ supported_dh() ->
     SupportedCurves = crypto:supports(curves),
     Base ++ [DH || {DH, Curve} <- Optional, lists:member(Curve, SupportedCurves)].
 
+%% @doc Build a classic (non-hybrid) protocol name from its components.
+%%
+%% Convenience for tests and tools that need a name without going
+%% through a `protocol()' record.
+-spec to_name(Pattern :: atom(), Dh :: atom(), Cipher :: atom(), Hash :: atom()) ->
+        binary().
 to_name(Pattern, Dh, Cipher, Hash) ->
     list_to_binary(lists:join("_", ["Noise", to_name_pattern(Pattern), to_name_dh(Dh),
                                     to_name_cipher(Cipher), to_name_hash(Hash)])).
