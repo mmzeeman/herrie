@@ -37,10 +37,7 @@
 %% function, like `herrie_keypair' does for DH keys.
 -spec generate_keypair(Kem :: kem()) -> {Pub :: binary(), Sec :: herrie_crypto:key_fun()}.
 generate_keypair(Kem) when Kem =:= mlkem768; Kem =:= mlkem1024 ->
-    %% The ML-KEM functions of `crypto' only exist from OTP 28. Going
-    %% through `apply/3' keeps xref and dialyzer clean on older
-    %% releases, whose PLTs do not know these functions.
-    {Pub, Priv} = erlang:apply(crypto, generate_key, [Kem, []]),
+    {Pub, Priv} = crypto:generate_key(Kem, []),
     {Pub, fun() -> Priv end}.
 
 %% @doc Encapsulate a shared secret to the public key `Pub'.
@@ -49,7 +46,7 @@ generate_keypair(Kem) when Kem =:= mlkem768; Kem =:= mlkem1024 ->
 %% to the holder of the corresponding private key.
 -spec encapsulate(Kem :: kem(), Pub :: binary()) -> {Output :: binary(), Ciphertext :: binary()}.
 encapsulate(Kem, Pub) when Kem =:= mlkem768; Kem =:= mlkem1024 ->
-    {Output, Ciphertext} = erlang:apply(crypto, encapsulate_key, [Kem, Pub]),
+    {Output, Ciphertext} = crypto:encapsulate_key(Kem, Pub),
     {Output, Ciphertext}.
 
 %% @doc Decapsulate `Ciphertext' using the private key `Priv'.
@@ -64,7 +61,7 @@ encapsulate(Kem, Pub) when Kem =:= mlkem768; Kem =:= mlkem1024 ->
 -spec decapsulate(Kem :: kem(), Priv :: binary(), Ciphertext :: binary()) ->
         Output :: binary().
 decapsulate(Kem, Priv, Ciphertext) when Kem =:= mlkem768; Kem =:= mlkem1024 ->
-    erlang:apply(crypto, decapsulate_key, [Kem, Priv, Ciphertext]).
+    crypto:decapsulate_key(Kem, Priv, Ciphertext).
 
 %% The sizes are the FIPS 203 values.
 -spec public_key_len(Kem :: kem()) -> pos_integer().
@@ -86,11 +83,11 @@ secret_len(mlkem1024) -> 3168.
 
 %% @doc The KEMs supported by the linked `crypto' library.
 %%
-%% The `kems' property of `crypto:supports/1' was introduced in OTP 28;
-%% on older releases no KEM is available.
+%% The `kems' property of `crypto:supports/1' was introduced in OTP
+%% 28.1; on older releases no KEM is available.
 -spec supported() -> [kem()].
 supported() ->
-    try erlang:apply(crypto, supports, [kems]) of
+    try crypto:supports(kems) of
         Available ->
             [Kem || Kem <- [mlkem768, mlkem1024], lists:member(Kem, Available)]
     catch
