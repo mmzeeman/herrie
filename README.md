@@ -116,9 +116,10 @@ in `crypto:supports(kems)`, so herrie requires OTP 28.1 or newer for them.
 None of this is part of the standard Noise specification. These are
 experimental herrie protocol names behind a documented, herrie-specific
 extension; both peers must implement the same hybrid construction, and the
-wire format is subject to change until the Clatter interoperability test
-suite (see `test/clatter_interop/README.md`) has fully passed for all
-twelve patterns. In particular, the exact `ekem`/`skem` symmetric-state
+wire format is subject to change until the interoperability tests against
+the pinned Clatter 2.3.0 release (see `test/herrie_clatter_vectors.erl`)
+have fully passed for all twelve patterns. In particular, the exact
+`ekem`/`skem` symmetric-state
 transitions and the `s`-token component ordering follow the pinned Clatter
 implementation, and a pure PQNoise mode without DH is not implemented.
 

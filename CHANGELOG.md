@@ -37,9 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hash validation without atom creation, the `DH+EKEM+SKEM` form explicitly
   rejected, and the `X25519` spelling from Clatter's documentation accepted
   as a parse-time alias of the canonical `25519` form.
-- A Clatter interoperability harness (`test/clatter_interop/`) that
-  generates wire-format fixtures from the pinned Clatter 2.3.0 release with
-  deterministic seeds and recorded ephemeral keys, replayed by
+- Clatter 2.3.0 exchange vectors (`test/herrie_clatter_vectors.erl`)
+  extracted from the pinned Clatter 2.3.0 release, replayed by
   `herrie_clatter_vectors_tests`: the recorded initiator messages of all
   twelve hybrid patterns are consumed by a herrie responder, and for the
   patterns whose initiator sends no KEM tokens (`hybridNN`, `hybridKN`,
