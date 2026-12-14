@@ -21,7 +21,7 @@ kem_suite(Kem) ->
 agreement(Kem) ->
     {Pub, Sec} = herrie_kem:generate_keypair(Kem),
     {S1, Ct} = herrie_kem:encapsulate(Kem, Pub),
-    S2 = herrie_kem:decapsulate(Kem, Sec, Ct),
+    S2 = herrie_kem:decapsulate(Kem, Sec(), Ct),
     ?assertEqual(S1, S2).
 
 sizes(Kem) ->
@@ -40,7 +40,7 @@ implicit_rejection(Kem) ->
     {Pub, Sec} = herrie_kem:generate_keypair(Kem),
     {S1, Ct0} = herrie_kem:encapsulate(Kem, Pub),
     Ct1 = flip_bit(Ct0),
-    S2 = herrie_kem:decapsulate(Kem, Sec, Ct1),
+    S2 = herrie_kem:decapsulate(Kem, Sec(), Ct1),
     ?assertNotEqual(S1, S2).
 
 flip_bit(Bin) ->

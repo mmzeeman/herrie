@@ -82,7 +82,14 @@ secret_len(mlkem768)  -> 2400;
 secret_len(mlkem1024) -> 3168.
 
 %% @doc The KEMs supported by the linked `crypto' library.
+%%
+%% The `kems' property of `crypto:supports/1' was introduced in OTP 28;
+%% on older releases no KEM is available.
 -spec supported() -> [kem()].
 supported() ->
-    Available = crypto:supports(kems),
-    [Kem || Kem <- [mlkem768, mlkem1024], lists:member(Kem, Available)].
+    try crypto:supports(kems) of
+        Available ->
+            [Kem || Kem <- [mlkem768, mlkem1024], lists:member(Kem, Available)]
+    catch
+        error:function_clause -> []
+    end.
