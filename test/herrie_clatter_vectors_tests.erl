@@ -6,7 +6,9 @@
 %%
 %% Consumes the exchange vectors in `herrie_clatter_vectors', which
 %% were extracted from the pinned Clatter 2.3.0 release, and replays
-%% them into herrie.
+%% them into herrie. The tests skip cleanly when the linked `crypto'
+%% library has no KEM support, as the hybrid protocols are then not
+%% available (OTP 27 and older).
 %%
 %% What the replays prove:
 %%
@@ -38,18 +40,23 @@
 -include_lib("eunit/include/eunit.hrl").
 
 vectors_test_() ->
-    Responder =
-        [ {lists:append(["responder replay: ", binary_to_list(P)]),
-           fun() -> replay_as_responder(Fixture) end}
-          || Fixture <- herrie_clatter_vectors:fixtures(),
-             P <- [maps:get(pattern, Fixture)] ],
-    Initiator =
-        [ {lists:append(["initiator replay: ", binary_to_list(P)]),
-           fun() -> replay_as_initiator(Fixture) end}
-          || Fixture <- herrie_clatter_vectors:fixtures(),
-             P <- [maps:get(pattern, Fixture)],
-             lists:member(P, initiator_replayable()) ],
-    Responder ++ Initiator.
+    case herrie_kem:supported() of
+        [] ->
+            [];
+        _ ->
+            Responder =
+                [ {lists:append(["responder replay: ", binary_to_list(P)]),
+                   fun() -> replay_as_responder(Fixture) end}
+                  || Fixture <- herrie_clatter_vectors:fixtures(),
+                     P <- [maps:get(pattern, Fixture)] ],
+            Initiator =
+                [ {lists:append(["initiator replay: ", binary_to_list(P)]),
+                   fun() -> replay_as_initiator(Fixture) end}
+                  || Fixture <- herrie_clatter_vectors:fixtures(),
+                     P <- [maps:get(pattern, Fixture)],
+                     lists:member(P, initiator_replayable()) ],
+            Responder ++ Initiator
+    end.
 
 %% Patterns whose initiator messages contain no KEM tokens, so the
 %% initiator's bytes are fully reproducible from the recorded keys
