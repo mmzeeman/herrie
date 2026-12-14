@@ -19,7 +19,4 @@ jobs:
           rebar3-version: "3"
       - run: rebar3 eunit
       - run: rebar3 xref
-      # The pre-28.1 OTP PLT does not contain the ML-KEM API, so
-      # dialyzer would only report false positives on those jobs.
-      - if: ${{ fromJSON(matrix.otp) >= 28 }}
-        run: rebar3 dialyzer
+      - run: rebar3 dialyzer

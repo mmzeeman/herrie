@@ -38,6 +38,13 @@
 %% Abstract keypair holding a secret key/public key pair and its type.
 -opaque keypair() :: #kp{}.
 
+%% On OTP < 28.1 dialyzer's PLT has no ML-KEM API, so the KEM clauses
+%% of `pubkey_from_secret/2' look unreachable and their `crypto' calls
+%% missing.
+-if(?OTP_RELEASE < 28).
+-dialyzer({nowarn_function, pubkey_from_secret/2}).
+-endif.
+
 -export_type([keypair/0, key_type/0]).
 
 %% @doc Generate a new keypair of type `Type'.

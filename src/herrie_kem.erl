@@ -31,6 +31,16 @@
 
 -export_type([kem/0]).
 
+%% The ML-KEM functions of `crypto' only exist from OTP 28.1. On older
+%% releases dialyzer's PLT does not know them, so the calls in this
+%% module are reported as missing and yield impossible success typings.
+-if(?OTP_RELEASE < 28).
+-dialyzer({nowarn_function, generate_keypair/1}).
+-dialyzer({nowarn_function, encapsulate/2}).
+-dialyzer({nowarn_function, decapsulate/3}).
+-dialyzer({nowarn_function, supported/0}).
+-endif.
+
 %% @doc Generate a new KEM key pair of type `Kem'.
 %%
 %% Returns the public key and the secret key wrapped in a zero-arity

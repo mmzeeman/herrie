@@ -51,6 +51,14 @@
 
 -export_type([noise_msg/0, noise_pattern/0, protocol/0]).
 
+%% On OTP < 28.1 dialyzer's PLT has no ML-KEM API, so
+%% `herrie_kem:supported/0' appears never to return and the hybrid
+%% branches in `from_name/2' and `hybrid_patterns/0' look unreachable.
+-if(?OTP_RELEASE < 28).
+-dialyzer({nowarn_function, from_name/5}).
+-dialyzer({nowarn_function, hybrid_patterns/0}).
+-endif.
+
 -spec cipher(Protocol :: protocol()) -> herrie_cipher_state:noise_cipher().
 cipher(#noise_protocol{ cipher = Cipher }) ->
     Cipher.
