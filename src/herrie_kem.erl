@@ -31,10 +31,12 @@
 
 -export_type([kem/0]).
 
-%% The ML-KEM functions of `crypto' only exist from OTP 28.1. On older
-%% releases dialyzer's PLT does not know them, so the calls in this
-%% module are reported as missing and yield impossible success typings.
--if(?OTP_RELEASE < 28).
+%% The ML-KEM functions of `crypto' only exist from OTP 28.1. Dialyzer
+%% is only exercised on the OTP 29 CI job, where the PLT knows them;
+%% on older releases the calls below would be reported as missing and
+%% yield impossible success typings. `?OTP_RELEASE' is major-only, so
+%% the suppressions cover the whole pre-29 numbering line.
+-if(?OTP_RELEASE < 29).
 -dialyzer({nowarn_function, generate_keypair/1}).
 -dialyzer({nowarn_function, encapsulate/2}).
 -dialyzer({nowarn_function, decapsulate/3}).
