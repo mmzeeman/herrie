@@ -1,0 +1,29 @@
+{
+  "clatter_version": "2.3.0",
+  "clatter_source": "https://github.com/jmlepisto/clatter",
+  "clatter_tag": "clatter-v2.3.0",
+  "generator": "herrie test/clatter_interop fixture generator",
+  "profile": {
+    "dh": "X25519",
+    "ekem": "ML-KEM-768 (RustCrypto ml-kem)",
+    "skem": "ML-KEM-768 (RustCrypto ml-kem)",
+    "cipher": "ChaCha20Poly1305",
+    "hash": "BLAKE2s"
+  },
+  "rng": "deterministic xorshift64*, seeds recorded per pattern",
+  "seed_base": "0xC1A77E52",
+  "patterns": [
+    {"pattern": "hybridNN", "seeds": ["0x00000000c1a77e52", "0x00000000c1a77e53", "0x00000000c1a77e54", "0x00000000c1a77e55"]},
+    {"pattern": "hybridNK", "seeds": ["0x00000000c1a77e56", "0x00000000c1a77e57", "0x00000000c1a77e58", "0x00000000c1a77e59"]},
+    {"pattern": "hybridNX", "seeds": ["0x00000000c1a77e5a", "0x00000000c1a77e5b", "0x00000000c1a77e5c", "0x00000000c1a77e5d"]},
+    {"pattern": "hybridKN", "seeds": ["0x00000000c1a77e5e", "0x00000000c1a77e5f", "0x00000000c1a77e60", "0x00000000c1a77e61"]},
+    {"pattern": "hybridKK", "seeds": ["0x00000000c1a77e62", "0x00000000c1a77e63", "0x00000000c1a77e64", "0x00000000c1a77e65"]},
+    {"pattern": "hybridKX", "seeds": ["0x00000000c1a77e66", "0x00000000c1a77e67", "0x00000000c1a77e68", "0x00000000c1a77e69"]},
+    {"pattern": "hybridXN", "seeds": ["0x00000000c1a77e6a", "0x00000000c1a77e6b", "0x00000000c1a77e6c", "0x00000000c1a77e6d"]},
+    {"pattern": "hybridXK", "seeds": ["0x00000000c1a77e6e", "0x00000000c1a77e6f", "0x00000000c1a77e70", "0x00000000c1a77e71"]},
+    {"pattern": "hybridXX", "seeds": ["0x00000000c1a77e72", "0x00000000c1a77e73", "0x00000000c1a77e74", "0x00000000c1a77e75"]},
+    {"pattern": "hybridIN", "seeds": ["0x00000000c1a77e76", "0x00000000c1a77e77", "0x00000000c1a77e78", "0x00000000c1a77e79"]},
+    {"pattern": "hybridIK", "seeds": ["0x00000000c1a77e7a", "0x00000000c1a77e7b", "0x00000000c1a77e7c", "0x00000000c1a77e7d"]},
+    {"pattern": "hybridIX", "seeds": ["0x00000000c1a77e7e", "0x00000000c1a77e7f", "0x00000000c1a77e80", "0x00000000c1a77e81"]}
+  ]
+}
