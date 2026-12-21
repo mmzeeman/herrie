@@ -66,16 +66,16 @@ new(Type, Secret, undefined) ->
 new({hybrid, _DH, _KEM} = Type, Secret, Public) ->
     case valid_secret(Type, Secret) andalso valid_pubkey(Type, Public) of
         true  -> hybrid_new(Type, Secret, Public);
-        false -> error({invalid_secret_key, Type})
+        false -> import_error(Type, Secret)
     end;
 new(Type, Secret, Public) ->
-    case valid_secret(Type, Secret) of
+    case valid_secret(Type, Secret) andalso valid_pubkey(Type, Public) of
         true  -> #kp{ type = Type
                     , sec = herrie_crypto:wrap(Secret)
                     , pub = Public
                     , kem_sec = undefined
                     , kem_pub = undefined };
-        false -> error({invalid_secret_key, Type})
+        false -> import_error(Type, Secret)
     end.
 
 %% The secret of a composite hybrid key pair is the DH secret followed by
@@ -236,6 +236,15 @@ valid_secret(Type, Secret) when Type == dh25519; Type == dh448 ->
 %% the KEM public key lengths.
 valid_pubkey(Type, Pub) ->
     byte_size(Pub) =:= pklen(Type).
+
+%% An imported key pair must report the component that failed
+%% validation: the secret key when it is invalid, the public key
+%% otherwise.
+import_error(Type, Secret) ->
+    case valid_secret(Type, Secret) of
+        true  -> error({invalid_public_key, Type});
+        false -> error({invalid_secret_key, Type})
+    end.
 
 order(Type) ->
     {_, _, _, OrderBin, _Cofactor} = crypto:ec_curve(herrie_crypto:ecdh_curve(Type)),

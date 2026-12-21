@@ -30,9 +30,13 @@ secret_range(DH) ->
     KP  = herrie_keypair:new(DH, Qm1, undefined),
     ?assertEqual(herrie_crypto:dhpklen(DH), byte_size(herrie_keypair:pubkey(KP))),
 
+    %% An imported public key must have the exact public key length.
+    ?assertError({invalid_public_key, DH},
+                 herrie_keypair:new(DH, Qm1, <<1, 2, 3>>)),
     {Pub, Sec} = crypto:generate_key(ecdh, herrie_crypto:ecdh_curve(DH)),
     Imported   = herrie_keypair:new(DH, Sec, undefined),
     ?assertEqual(Pub, herrie_keypair:pubkey(Imported)),
+    ?assertEqual(Pub, herrie_keypair:pubkey(herrie_keypair:new(DH, Sec, Pub))),
 
     ok.
 
@@ -84,6 +88,11 @@ kem_keypair(Kem) ->
     Imported = herrie_keypair:new(Kem, Sec, herrie_keypair:pubkey(KP)),
     ?assertEqual(herrie_keypair:pubkey(KP), herrie_keypair:pubkey(Imported)),
 
+    %% An imported public key must have the exact public key length,
+    %% even when the secret key is valid.
+    ?assertError({invalid_public_key, Kem},
+                 herrie_keypair:new(Kem, Sec, <<1, 2, 3>>)),
+
     %% Public-only keys must have the exact public key length.
     ?assertError({invalid_public_key, Kem},
                  herrie_keypair:new(Kem, binary:part(herrie_keypair:pubkey(KP), 0, 32))),
@@ -124,6 +133,12 @@ hybrid_keypair(DH, KEM) ->
     ?assertError({invalid_secret_key, KT},
                  herrie_keypair:new(KT, binary:part(Sec, 0, byte_size(Sec) - 1),
                                     herrie_keypair:pubkey(KP))),
+
+    %% An imported public key must have the exact composite public key
+    %% length, even when the secret key is valid.
+    ?assertError({invalid_public_key, KT},
+                 herrie_keypair:new(KT, Sec,
+                                    binary:part(herrie_keypair:pubkey(KP), 0, 32))),
 
     %% The DH component of a composite key works as a classical DH key.
     Shared = herrie_crypto:dh(DH, DHKP, herrie_keypair:new(DH, herrie_keypair:pubkey(DHKP))),
