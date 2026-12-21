@@ -10,22 +10,47 @@
 
 -include_lib("eunit/include/eunit.hrl").
 
--define(PROFILE, "25519+MLKEM768_ChaChaPoly_BLAKE2s").
+-define(DEFAULT_PROFILE, "25519+MLKEM768_ChaChaPoly_BLAKE2s").
+
+%% Same profile matrix as `herrie_pqnoise_tests'.
+profiles() ->
+    Supported = herrie_protocol:supported(),
+    [ {Dh, Kem} || Dh <- maps:get(dh, Supported),
+                   Kem <- maps:get(kem, Supported) ].
+
+dh_name(dh25519) -> "25519";
+dh_name(dh448)   -> "448";
+dh_name(dhbp384) -> "BP384";
+dh_name(dhbp512) -> "BP512";
+dh_name(dhp384)  -> "P384";
+dh_name(dhp521)  -> "P521".
+
+kem_name(mlkem768)  -> "MLKEM768";
+kem_name(mlkem1024) -> "MLKEM1024".
+
+profile_name({Dh, Kem}) ->
+    dh_name(Dh) ++ "+" ++ kem_name(Kem) ++ "_ChaChaPoly_BLAKE2s".
 
 hybrid_protocol(Pattern) ->
-    herrie_protocol:from_name("Noise_" ++ atom_to_list(Pattern) ++ "_" ++ ?PROFILE).
+    herrie_protocol:from_name("Noise_" ++ atom_to_list(Pattern) ++ "_"
+                              ++ ?DEFAULT_PROFILE).
+
+hybrid_protocol(Pattern, Profile) ->
+    herrie_protocol:from_name("Noise_" ++ atom_to_list(Pattern) ++ "_"
+                              ++ profile_name(Profile)).
 
 hybrid_test_() ->
     case herrie_kem:supported() of
         [] -> [];
-        _  -> [ {"truncated " ++ atom_to_list(P), fun() -> truncated_tokens(P) end}
-                || P <- [hybridNN, hybridXX, hybridIK] ]
+        _  -> [ {"truncated " ++ atom_to_list(P) ++ " " ++ profile_name(Pr),
+                 fun() -> truncated_tokens(P, Pr) end}
+                || P <- [hybridNN, hybridXX, hybridIK], Pr <- profiles() ]
     end.
 
 %% Truncated `e', `s', `ekem' and `skem' token data must return
 %% structured errors and never crash.
-truncated_tokens(Pattern) ->
-    Protocol = hybrid_protocol(Pattern),
+truncated_tokens(Pattern, Profile) ->
+    Protocol = hybrid_protocol(Pattern, Profile),
     KT = herrie_protocol:key_type(Protocol),
     InitS = herrie_keypair:new(KT),
     RespS = herrie_keypair:new(KT),
@@ -68,14 +93,11 @@ ekem_binding_test() ->
             {ok, I1, Msg1} = herrie_hs_state:write_message(I, <<"m1">>),
             {ok, R1, <<"m1">>} = herrie_hs_state:read_message(R, Msg1),
             {ok, _I2, Msg2} = herrie_hs_state:write_message(R1, <<"m2">>),
-            Tampered = flip_bit(Msg2, ekem_ct_offset()),
+            %% The `ekem' ciphertext is sent in clear at the start of
+            %% the second hybridNN message.
+            Tampered = flip_bit(Msg2, 0),
             ?assertMatch({error, _}, herrie_hs_state:read_message(I1, Tampered))
     end.
-
-%% The `ekem' ciphertext is sent in clear at the start of the second
-%% hybridNN message.
-ekem_ct_offset() ->
-    herrie_crypto:dhpklen(dh25519) + herrie_kem:public_key_len(mlkem768).
 
 flip_bit(Bin, Offset) ->
     <<Front:Offset/binary, Byte:8, Rest/binary>> = Bin,

@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   patterns whose initiator sends no KEM tokens (`hybridNN`, `hybridKN`,
   `hybridXN`, `hybridIN`) herrie replays the full transcript as initiator
   with byte-identical messages and the recorded handshake hash.
+- Hybrid handshake test coverage over every supported profile: the
+  round-trip, message-size and malformed-input tests run each pattern
+  against all DH functions offered by `crypto:supports(curves)`
+  (`25519`, `448`, `BP384`, `BP512`, `P384`, `P521`) combined with both
+  ML-KEM-768 and ML-KEM-1024.
 
 ## [1.1.0]
 ### Changed

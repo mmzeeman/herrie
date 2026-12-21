@@ -12,24 +12,45 @@
 
 -include_lib("eunit/include/eunit.hrl").
 
--define(PROFILE, "25519+MLKEM768_ChaChaPoly_BLAKE2s").
-
 hybrid_patterns() ->
     [ hybridNN, hybridNK, hybridNX, hybridKN, hybridKK, hybridKX
     , hybridXN, hybridXK, hybridXX, hybridIN, hybridIK, hybridIX ].
 
+%% One profile per supported DH function combined with each supported
+%% KEM, e.g. `448+MLKEM1024'. Both lists already reflect what the
+%% linked `crypto' library provides, so unsupported combinations are
+%% skipped cleanly.
+profiles() ->
+    Supported = herrie_protocol:supported(),
+    [ {Dh, Kem} || Dh <- maps:get(dh, Supported),
+                   Kem <- maps:get(kem, Supported) ].
+
+profile_name({Dh, Kem}) ->
+    dh_name(Dh) ++ "+" ++ kem_name(Kem) ++ "_ChaChaPoly_BLAKE2s".
+
+dh_name(dh25519) -> "25519";
+dh_name(dh448)   -> "448";
+dh_name(dhbp384) -> "BP384";
+dh_name(dhbp512) -> "BP512";
+dh_name(dhp384)  -> "P384";
+dh_name(dhp521)  -> "P521".
+
+kem_name(mlkem768)  -> "MLKEM768";
+kem_name(mlkem1024) -> "MLKEM1024".
+
 hybrid_test_() ->
     case herrie_kem:supported() of
         [] -> [];
-        _  -> [ {atom_to_list(P), fun() -> hybrid_roundtrip(P) end}
-                || P <- hybrid_patterns() ]
+        _  -> [ {atom_to_list(P) ++ " " ++ profile_name(Pr),
+                 fun() -> hybrid_roundtrip(P, Pr) end}
+                || P <- hybrid_patterns(), Pr <- profiles() ]
     end.
 
 %% Round-trip a full handshake between two herrie peers, exchange a
 %% transport message in both directions and compare the handshake
 %% hashes.
-hybrid_roundtrip(Pattern) ->
-    Name = "Noise_" ++ atom_to_list(Pattern) ++ "_" ++ ?PROFILE,
+hybrid_roundtrip(Pattern, Profile) ->
+    Name = "Noise_" ++ atom_to_list(Pattern) ++ "_" ++ profile_name(Profile),
     Protocol = herrie_protocol:from_name(Name),
     KT = herrie_protocol:key_type(Protocol),
     InitS = herrie_keypair:new(KT),
@@ -83,12 +104,13 @@ drive(I, R, N) ->
 message_size_test_() ->
     case herrie_kem:supported() of
         [] -> [];
-        _  -> [ {atom_to_list(P), fun() -> message_size(P) end}
-                || P <- hybrid_patterns() ]
+        _  -> [ {atom_to_list(P) ++ " " ++ profile_name(Pr),
+                 fun() -> message_size(P, Pr) end}
+                || P <- hybrid_patterns(), Pr <- profiles() ]
     end.
 
-message_size(Pattern) ->
-    Name = "Noise_" ++ atom_to_list(Pattern) ++ "_" ++ ?PROFILE,
+message_size(Pattern, Profile) ->
+    Name = "Noise_" ++ atom_to_list(Pattern) ++ "_" ++ profile_name(Profile),
     Protocol = herrie_protocol:from_name(Name),
     KT = herrie_protocol:key_type(Protocol),
     InitS = herrie_keypair:new(KT),
