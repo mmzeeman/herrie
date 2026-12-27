@@ -41,10 +41,10 @@
 %% remains accessible to code that holds the wrapped value and can invoke
 %% the function. To minimize accidental exposure, raw key binaries should
 %% be handled for as short a time as possible and preferably in processes
-%% with `process_flag(sensitive, true)` set.
+%% with `process_flag(sensitive, true)' set.
 %%
-%% Already wrapped keys are returned unchanged. The atoms `empty` and
-%% `undefined` are preserved.
+%% Already wrapped keys are returned unchanged. The atoms `empty' and
+%% `undefined' are preserved.
 -spec wrap(undefined | empty | key() | key_fun()) -> undefined | empty | key_fun().
 wrap(K) when is_binary(K) ->
     fun() -> K end;

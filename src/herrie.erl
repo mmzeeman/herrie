@@ -13,9 +13,9 @@
 %%% == Security considerations ==
 %%%
 %%% Processes performing Noise handshakes or handling secret keys should set
-%%% `process_flag(sensitive, true)` to prevent raw key material and intermediate
+%%% `process_flag(sensitive, true)' to prevent raw key material and intermediate
 %%% handshake records from being leaked via crash reports, stack traces, tracing,
-%%% or `sys:get_status/1`.
+%%% or `sys:get_status/1'.
 %%%
 %%% @end ------------------------------------------------------------------
 
